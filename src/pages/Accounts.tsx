@@ -18,7 +18,7 @@ export default function Accounts({ data, reload, notify }: PageProps) {
 
   const live = data.entries.filter(e => !e.deleted_at && e.status === 'confirmed')
   const balance = (a: Account) => a.opening_balance_cents + live.filter(e => e.account_id === a.id && e.date <= now).reduce((s, e) => s + e.amount_cents, 0)
-  const bill = (a: Account, month: string) => live.filter(e => e.account_id === a.id && monthOf(e.date) === month && e.amount_cents < 0).reduce((s, e) => s - e.amount_cents, 0)
+  const bill = (a: Account, month: string) => live.filter(e => e.account_id === a.id && monthOf(e.date) === month && (e.amount_cents < 0 || e.kind === 'income')).reduce((s, e) => s - e.amount_cents, 0)
   const committed = (a: Account) => live.filter(e => e.account_id === a.id && e.date > now && e.amount_cents < 0).reduce((s, e) => s - e.amount_cents, 0)
   const paid = (a: Account, month: string) => live.filter(e => e.account_id === a.id && monthOf(e.date) === month && e.kind === 'transfer' && e.amount_cents > 0).reduce((s, e) => s + e.amount_cents, 0)
   const [paying, setPaying] = useState<{ card: Account; month: string; from: string; amount: string; date: string } | null>(null)

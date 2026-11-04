@@ -91,7 +91,9 @@ export default function EntryForm({ data, entry, onDone, onCancel }: Props) {
         }).select('id'))
         recurrence_id = r.id
       }
-      rows = [{ ...base, category_id: kind === 'income' || kind === 'expense' ? base.category_id : null, kind, date, amount_cents, recurrence_id }]
+      // a refund on a card lands on the bill of its date, like a purchase
+      const dates = isCard && kind === 'income' ? { purchase_date: date, date: billDueDate(date, account.closing_day!, account.due_day!) } : { date }
+      rows = [{ ...base, category_id: kind === 'income' || kind === 'expense' ? base.category_id : null, kind, ...dates, amount_cents, recurrence_id }]
     }
     const ids = check(await supabase.from('entries').insert(rows).select('id')).map((r: { id: string }) => r.id)
     return { msg: rows.length > 1 ? `${rows.length} lançamentos criados.` : 'Lançamento criado.', undo: () => softDelete(ids) }
@@ -127,8 +129,8 @@ export default function EntryForm({ data, entry, onDone, onCancel }: Props) {
     const before = data.entries.filter(x => ids.includes(x.id))
     // amount, date and account only change on this row; text fields follow the scope
     check(await supabase.from('entries').update(isPair(e) ? { description: shared.description, tags: shared.tags } : shared).in('id', ids))
-    // a card expense keeps the purchase date and moves to that purchase's bill, same as on create
-    const cardExpense = e.kind === 'expense' && isCard && account
+    // a card expense or refund keeps the purchase date and moves to that purchase's bill, same as on create
+    const cardExpense = (e.kind === 'expense' || e.kind === 'income') && isCard && account
     const dates = isInstallment ? {}
       : cardExpense ? { purchase_date: date, date: billDueDate(date, account.closing_day!, account.due_day!) }
       : { date, purchase_date: null }
@@ -164,7 +166,7 @@ export default function EntryForm({ data, entry, onDone, onCancel }: Props) {
           ))}</div>
         )}
         <div className="row">
-          <label>{isCard && kind === 'expense' ? 'Data da compra' : 'Data'}<input type="date" value={date} disabled={isInstallment} onChange={e => setDate(e.target.value)} /></label>
+          <label>{isCard && (kind === 'expense' || kind === 'income') ? 'Data da compra' : 'Data'}<input type="date" value={date} disabled={isInstallment} onChange={e => setDate(e.target.value)} /></label>
           <label>{showTo ? 'De' : 'Conta'}<select value={accountId} disabled={!!entry && isPair(entry)} onChange={e => setAccountId(e.target.value)}>
             {accounts.map(a => <option key={a.id} value={a.id}>{a.name} ({a.currency})</option>)}</select></label>
           {showTo && (
