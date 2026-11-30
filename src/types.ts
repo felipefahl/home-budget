@@ -55,4 +55,5 @@ export interface Entry {
   status: 'confirmed' | 'pending'
   created_by: string | null
   deleted_at: string | null
+  created_at?: string // set by the database
 }

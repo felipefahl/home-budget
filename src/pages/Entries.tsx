@@ -74,11 +74,11 @@ export default function Entries({ data, reload, notify }: PageProps) {
 
   function exportCsv() {
     const esc = (s: string) => `"${s.replace(/"/g, '""')}"`
-    const lines = [['Data', 'Tipo', 'Conta', 'Moeda', 'Valor', 'Categoria', 'Tipo de categoria', 'Descrição', 'Etiquetas', 'Parcela', 'Status', 'Quem'].join(';')]
+    const lines = [['Data', 'Data da compra', 'Tipo', 'Conta', 'Moeda', 'Valor', 'Categoria', 'Tipo de categoria', 'Descrição', 'Etiquetas', 'Parcela', 'Status', 'Quem'].join(';')]
     for (const e of rows) {
       const a = acc(e.account_id), c = cat(e.category_id)
       lines.push([
-        e.date, KIND[e.kind], a?.name ?? '', a?.currency ?? '', (e.amount_cents / 100).toFixed(2).replace('.', ','),
+        e.date, e.purchase_date ?? '', KIND[e.kind], a?.name ?? '', a?.currency ?? '', (e.amount_cents / 100).toFixed(2).replace('.', ','),
         catLabel(e.category_id, data.categories), e.kind === 'expense' ? TYPE[c?.type ?? 'essential'] : '', e.description, e.tags.join(', '),
         e.installment_count ? `${e.installment_no}/${e.installment_count}` : '', e.status === 'pending' ? 'a confirmar' : '', e.created_by ?? '',
       ].map(v => esc(String(v))).join(';'))
@@ -142,7 +142,9 @@ export default function Entries({ data, reload, notify }: PageProps) {
               return (
                 <tr key={e.id}>
                   <td><input type="checkbox" checked={selected.has(e.id)} onChange={() => toggle(e.id)} aria-label="Selecionar" /></td>
-                  <td>{fmtDate(e.date)}</td>
+                  <td>{e.purchase_date
+                    ? <>{fmtDate(e.purchase_date)}<div className="small muted">fatura {e.date.slice(0, 4) === e.purchase_date.slice(0, 4) ? fmtDate(e.date).slice(0, 5) : fmtDate(e.date)}</div></>
+                    : fmtDate(e.date)}</td>
                   <td className="full">{e.description || <span className="muted">{KIND[e.kind]}</span>}
                     {e.installment_count && <span className="badge">{e.installment_no}/{e.installment_count}</span>}
                     {e.kind !== 'expense' && e.kind !== 'income' && <span className="badge">{KIND[e.kind]}</span>}
