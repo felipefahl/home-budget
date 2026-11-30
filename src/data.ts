@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { compareEntries } from './lib/order'
 import { suggestedAmount } from './lib/recurrence'
 import type { Account, Category, Entry, Recurrence } from './types'
 
@@ -45,7 +46,7 @@ export async function loadAll(): Promise<Data> {
   ])
   categories.sort((a, b) => a.name.localeCompare(b.name, 'pt'))
   accounts.sort((a, b) => a.name.localeCompare(b.name, 'pt'))
-  entries.sort((a, b) => b.date.localeCompare(a.date))
+  entries.sort(compareEntries)
   const goalPct = settings.find(s => s.key === 'savings_goal_pct')?.value ?? 20
   return { accounts, categories, recurrences, entries, goalPct }
 }
